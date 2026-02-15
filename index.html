@@ -1,5 +1,79 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head><meta charset="UTF-8"><title>Gus's Car Guide</title></head>
-  <body><div id="root"></div></body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gus's Car Guide</title>
+  <meta name="description" content="Find your next car with Gus's personalised vehicle recommendation tool." />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #1a1612; }
+    #root { min-height: 100vh; }
+  </style>
+  <!-- React 18 via CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel standalone to compile JSX in the browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!--
+    We load the JSX component file with type="text/babel"
+    and data-plugins to handle the import/export syntax.
+    Babel standalone will intercept the imports and use
+    the globals (React, ReactDOM) instead.
+  -->
+  <script type="text/babel" data-type="module">
+    // Make React hooks available without import
+    const { useState, useEffect, useRef } = React;
+
+    // Fetch and execute the component file
+    // We'll inline-load it via a second script tag below
+  </script>
+
+  <!--
+    Load the actual component. We need to strip the import/export
+    lines since React is already available as a global.
+    The simplest approach: load it as text, strip imports/exports,
+    then eval via Babel.
+  -->
+  <script>
+    fetch('gus-car-guide_3.jsx')
+      .then(r => {
+        if (!r.ok) throw new Error('Failed to load component: ' + r.status);
+        return r.text();
+      })
+      .then(code => {
+        // Strip import statements (React is already global via CDN)
+        code = code.replace(/^import\s+.*?from\s+['"].*?['"];?\s*$/gm, '');
+        // Replace "export default function" with just "function"
+        code = code.replace(/export\s+default\s+function/, 'function');
+        // Remove any other export statements
+        code = code.replace(/^export\s+/gm, '');
+
+        // Add the render call at the end
+        code += `\nReactDOM.createRoot(document.getElementById('root')).render(React.createElement(GusCarGuide));`;
+
+        // Compile JSX with Babel and execute
+        const compiled = Babel.transform(code, {
+          presets: ['react'],
+          plugins: []
+        }).code;
+
+        // Make React hooks available in the eval scope
+        const { useState, useEffect, useRef, useCallback, useMemo } = React;
+        eval(compiled);
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById('root').innerHTML =
+          '<div style="color:#c4a882;font-family:sans-serif;padding:40px;text-align:center;">' +
+          '<h2>Failed to load Gus\'s Car Guide</h2>' +
+          '<p style="margin-top:12px;color:#888;">Error: ' + err.message + '</p>' +
+          '</div>';
+      });
+  </script>
+</body>
 </html>
